@@ -18,6 +18,8 @@ Extraia todo o ZIP e abra **OuO.exe**. Não é preciso criar conta ou fazer logi
 
 **Antivírus em revisão (02/12/2026):** o executável publicado apresentou **5 detecções em 69 motores** no [VirusTotal](https://www.virustotal.com/gui/file/47604a8ac6c4ff5d1e6048866506ce466043b9787fa85f02cdecebc3789fd337/detection), incluindo Malwarebytes. Microsoft não detectou nessa análise, o que não descarta um alerta comportamental local. Os alertas não foram confirmados como falsos positivos; preserve as proteções do computador.
 
+O pacote completo teve **12 detecções em 66 motores**. Consulte os [resultados públicos das análises](ANTIVIRUS-1.1.0.md), com os limites e próximos passos. Os alertas ainda não foram confirmados como falsos positivos.
+
 ## Novidades
 
 Os 12 pedidos e as seis melhorias adicionais aprovadas estão em [NOVIDADES-1.1.0.md](NOVIDADES-1.1.0.md): nome novo, licença, preparação dos sensores, limpeza de vídeo/áudio com backup, menus reorganizados, progresso por tarefa, barra fixa dos tweaks, layout, relógio, limpar logs, suporte dos fabricantes e mais navegadores. Também inclui reversão por operação, relatórios de falha, atualização pelo GitHub, reinicialização pendente, comparação antes/depois e acessibilidade.
@@ -47,4 +49,3 @@ O código está em [source](source). O repositório reúne as fontes de texto; o
 [Licença de Uso Gratuito e Código Visível](LICENSE.md): uso gratuito, inclusive profissional, e compartilhamento gratuito do pacote oficial íntegro. Reutilização do código próprio e versões derivadas exigem autorização, respeitados os direitos legais e da plataforma. Os componentes de terceiros mantêm suas licenças; veja [THIRD-PARTY.md](THIRD-PARTY.md), [licenses](licenses) e [third-party-source](third-party-source).
 
 [Escopo desta versão](PROXIMA-VERSAO.md) · [Overclock Informática — contato e links](https://linkme.bio/overclockinformatica) · [Instagram](https://www.instagram.com/oc.informatica/).
-

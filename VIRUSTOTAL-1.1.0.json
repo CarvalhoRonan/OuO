@@ -1,0 +1,47 @@
+{
+  "Data": "2026-12-02",
+  "VersaoPublicada": "1.1.0.0",
+  "FalsoPositivoConfirmado": false,
+  "Executavel": {
+    "Arquivo": "OuO.exe",
+    "Bytes": 1808896,
+    "SHA256": "47604A8AC6C4FF5D1E6048866506CE466043B9787FA85F02CDECEBC3789FD337",
+    "Deteccoes": 5,
+    "Motores": 69,
+    "AnaliseBrasilia": "2026-12-02 08:32",
+    "URL": "https://www.virustotal.com/gui/file/47604a8ac6c4ff5d1e6048866506ce466043b9787fa85f02cdecebc3789fd337/detection",
+    "Resultados": {
+      "Bkav Pro": "W32.Malware.4AFFA29",
+      "Elastic": "Malicious (moderate Confidence)",
+      "Malwarebytes": "MachineLearning/Anomalous.100%",
+      "SecureAge": "Malicious",
+      "VBA32": "Trojan.MSIL.RansomX.gen",
+      "Microsoft": "Undetected"
+    }
+  },
+  "Pacote": {
+    "Arquivo": "OuO-1.1.0-previa1.zip",
+    "Bytes": 14484373,
+    "SHA256": "8ACCB35B77B0CD5CBBA5F757C61B436C09EC61C480B12435269915361752D146",
+    "Deteccoes": 12,
+    "Motores": 66,
+    "AnaliseBrasilia": "2026-12-02 08:48",
+    "URL": "https://www.virustotal.com/gui/file/8accb35b77b0cd5cbba5f757c61b436c09ec61c480b12435269915361752d146/detection",
+    "Limite": "A análise e as relações disponíveis não comprovam que todos os 603 itens foram analisados individualmente.",
+    "MotoresQueDetectaram": [
+      "ALYac",
+      "Arcabit",
+      "BitDefender",
+      "Bkav Pro",
+      "CTX",
+      "Elastic",
+      "Emsisoft",
+      "GData",
+      "Malwarebytes",
+      "VBA32",
+      "VIPRE",
+      "WithSecure"
+    ]
+  },
+  "LimiteGeral": "Resultados vinculados aos hashes e às rodadas; não garantem ausência de ameaças ou aceitação futura. Revisão dos fornecedores pendente."
+}
