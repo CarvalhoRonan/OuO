@@ -15,6 +15,14 @@ public static class NextReleaseChecks {
     static Dictionary<string,object> Release(string tag,bool preview,bool draft=false){return new Dictionary<string,object>{{"tag_name",tag},{"name",tag},{"prerelease",preview},{"draft",draft},{"body","Notes"},{"html_url",OuOUpdates.Repository+"/releases/tag/"+tag},{"assets",new object[]{new Dictionary<string,object>{{"name","OuO-test.zip"},{"size",1234},{"digest","sha256:"+new string('a',64)},{"browser_download_url",OuOUpdates.Repository+"/releases/download/"+tag+"/OuO-test.zip"}}}}};}
     static bool Throws(Action action){try{action();return false;}catch{return true;}}
     public static void Run(Action<bool,string> check,string folder){
+
+        var retiredIds=new[]{"dism-0-2-0","dism-2-4-0","dism-10-7-0","dism-20-7-0","rdp-unsigned-warning","ctt-WPFTweaksDisableWarningForUnsignedRdp"};
+        check(!TweakCatalog.All().Any(x=>retiredIds.Contains(x.Id)),"security-reducing settings are absent from the current catalog");
+        check(!TweakPreferences.All().Any(x=>x.Variants.Any(v=>v.LegacyIds.Any(TweakSafety.IsRetired))),"retired security settings cannot return through profile aliases");
+        check(TweakSafety.ProfileNotice(new[]{"file-extensions","dism-20-7-0"}).Length>0&&TweakSafety.ProfileNotice(new[]{"file-extensions"}).Length==0,"old profiles receive a precise retirement notice");
+        var safetyStore=new MemoryRegistryStore();var safetyJournal=new Journal(Path.Combine(folder,"retired-settings"),safetyStore);
+        foreach(string retiredId in retiredIds){bool blocked=false;try{TweakRegistryEngine.Apply(safetyJournal,new Tweak{Id=retiredId,Hive="HKCU",Path="TestSafety",Name="ShouldNotChange",Value=1});}catch(InvalidOperationException){blocked=true;}check(blocked&&!safetyStore.Read("HKCU","TestSafety","ShouldNotChange").Exists,"retired setting cannot write a registry value: "+retiredId);}
+
         check(new WorkProgress{Done=5,Total=20}.Percent==25,"actual counted operation progress");
         check(new WorkProgress{Done=1048576,Total=2097152,Bytes=true}.Label.Contains("50%")&&new WorkProgress{Done=1048576,Total=2097152,Bytes=true}.Label.Contains("MB"),"download progress uses readable units");check(new WorkProgress{Done=50,Total=10}.Percent==100,"progress never exceeds total");
         var dism=WorkReporting.FromToolLine("[======================42.5%                     ]","dism.exe");check(dism!=null&&Math.Abs(dism.Percent-42.5)<.01,"parse actual DISM progress");
@@ -47,3 +55,4 @@ public static class NextReleaseChecks {
     }
 }
 }
+
