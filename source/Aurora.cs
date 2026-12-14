@@ -19,8 +19,12 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("OuO — Overclock's Utility Optimizer")]
-[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("1.1.0.0")]
+[assembly:System.Reflection.AssemblyProduct("Overclock's Utility Optimizer")]
+[assembly:System.Reflection.AssemblyCompany("Overclock Informática")]
+[assembly:System.Reflection.AssemblyDescription("Utilitário portátil de diagnóstico e manutenção do Windows")]
+[assembly:System.Reflection.AssemblyCopyright("Copyright © 2026 Overclock Informática")]
+[assembly:System.Reflection.AssemblyVersion("1.1.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("1.1.1.0")]
 
 namespace Aurora {
 public static class Program {
@@ -664,3 +668,4 @@ public static class Tests {
     }catch(Exception e){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"FAIL after "+count+": "+e);return 1;}}
 }
 }
+
