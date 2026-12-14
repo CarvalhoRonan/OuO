@@ -16,6 +16,19 @@ public static class NextReleaseChecks {
     static bool Throws(Action action){try{action();return false;}catch{return true;}}
     public static void Run(Action<bool,string> check,string folder){
 
+        var fakeChrome=new BrowserInfo{Id="chrome",Name="Chrome",Family="chrome",Installed=true,PolicyPath=@"Software\Policies\Google\Chrome"};
+        var browserStore=new MemoryRegistryStore();var browserJournal=new Journal(Path.Combine(folder,"browser-settings"),browserStore);
+        string browserResult=BrowserSettings.Apply(fakeChrome,new BrowserSettingsChoice{SignIn="off",Background="off",Startup="pages",Pages=new[]{"https://example.org/","https://example.net/"}},browserStore,browserJournal);
+        check(browserResult.Contains("Chrome")&&Convert.ToInt32(browserStore.Read("HKCU",fakeChrome.PolicyPath,"BrowserSignin").Value)==0&&Convert.ToInt32(browserStore.Read("HKCU",fakeChrome.PolicyPath,"SyncDisabled").Value)==1,"browser account sign-in and synchronization are disabled together");
+        check(Convert.ToInt32(browserStore.Read("HKCU",fakeChrome.PolicyPath,"RestoreOnStartup").Value)==4&&Convert.ToString(browserStore.Read("HKCU",fakeChrome.PolicyPath+@"\RestoreOnStartupURLs","2").Value)=="https://example.net/","startup page order is preserved");
+        check(Throws(()=>BrowserSettings.ParsePages("javascript:alert(1)"))&&Throws(()=>BrowserSettings.ParsePages("https://user:pass@example.org/")),"startup pages reject executable schemes and embedded credentials");
+        var fakeFirefox=new BrowserInfo{Id="firefox",Name="Firefox",Family="firefox",Installed=true,PolicyPath=@"Software\Policies\Mozilla\Firefox"};
+        check(Throws(()=>BrowserSettings.Apply(fakeFirefox,new BrowserSettingsChoice{Background="off"},browserStore,browserJournal))&&!browserStore.Read("HKCU",fakeFirefox.PolicyPath,"BackgroundModeEnabled").Exists,"unsupported Firefox background mode is rejected without registry changes");
+        BrowserSettings.Apply(fakeFirefox,new BrowserSettingsChoice{SignIn="off",Startup="pages",Pages=new[]{"https://example.org/","https://example.net/"}},browserStore,browserJournal);
+        check(Convert.ToInt32(browserStore.Read("HKCU",fakeFirefox.PolicyPath,"DisableFirefoxAccounts").Value)==1&&Convert.ToString(browserStore.Read("HKCU",fakeFirefox.PolicyPath+@"\Homepage\Additional","1").Value)=="https://example.net/","Firefox account and additional homepage policy are written");
+        BrowserSettings.Apply(fakeChrome,new BrowserSettingsChoice{SignIn="default",Startup="default",Background="default"},browserStore,browserJournal);
+        check(!browserStore.Read("HKCU",fakeChrome.PolicyPath,"BrowserSignin").Exists&&!browserStore.Read("HKCU",fakeChrome.PolicyPath+@"\RestoreOnStartupURLs","1").Exists,"browser defaults remove OuO policy values");
+
         var retiredIds=new[]{"dism-0-2-0","dism-2-4-0","dism-10-7-0","dism-20-7-0","rdp-unsigned-warning","ctt-WPFTweaksDisableWarningForUnsignedRdp"};
         check(!TweakCatalog.All().Any(x=>retiredIds.Contains(x.Id)),"security-reducing settings are absent from the current catalog");
         check(!TweakPreferences.All().Any(x=>x.Variants.Any(v=>v.LegacyIds.Any(TweakSafety.IsRetired))),"retired security settings cannot return through profile aliases");
@@ -55,4 +68,3 @@ public static class NextReleaseChecks {
     }
 }
 }
-

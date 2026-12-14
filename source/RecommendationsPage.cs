@@ -9,14 +9,15 @@ namespace Aurora {
 public partial class MainWindow {
     void DashboardStorage(){
         var card=Card(T("Armazenamento","Storage"),T("Uso das unidades deste computador.","Drive usage on this computer."));
-        int count=0;
+        int count=0;var mediaLabels=new List<Tuple<string,TextBlock>>();
         foreach(var drive in DriveInfo.GetDrives())try{if(!drive.IsReady||drive.DriveType!=DriveType.Fixed||drive.TotalSize==0)continue;
             double used=100.0*(drive.TotalSize-drive.AvailableFreeSpace)/drive.TotalSize;
             var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(0,0,0,10)};row.Children.Add(StorageDonut(used));
-            var label=new StackPanel{Margin=new Thickness(10,15,0,0)};label.Children.Add(Text(drive.Name+" • "+used.ToString("0")+T("% usado","% used"),13,Ink));label.Children.Add(Text((drive.AvailableFreeSpace/1073741824.0).ToString("0.0")+T(" GB livres de "," GB free of ")+(drive.TotalSize/1073741824.0).ToString("0.0")+" GB",12,Muted));row.Children.Add(label);card.Children.Add(row);
+            var label=new StackPanel{Margin=new Thickness(10,15,0,0)};label.Children.Add(Text(drive.Name+" • "+used.ToString("0")+T("% usado","% used"),13,Ink));label.Children.Add(Text((drive.AvailableFreeSpace/1073741824.0).ToString("0.0")+T(" GB livres de "," GB free of ")+(drive.TotalSize/1073741824.0).ToString("0.0")+" GB",12,Muted));var media=Text(T("Tipo: verificando…","Type: checking…"),12,Muted);label.Children.Add(media);mediaLabels.Add(Tuple.Create(drive.Name.TrimEnd('\\'),media));row.Children.Add(label);card.Children.Add(row);
             if(++count>=4)break;
         }catch{}
         if(count==0)Note(card,"Nenhuma unidade disponível para leitura.","No drive available for reading.");
+        if(count>0&&!preview){Dictionary<string,string> types=null;Work(T("Identificar unidades","Identify drives"),()=>{types=DashboardDriveMedia.Read();return "OK";},r=>{foreach(var entry in mediaLabels){string value;if(types!=null&&types.TryGetValue(entry.Item1,out value))entry.Item2.Text=T("Tipo: ","Type: ")+value;else entry.Item2.Text=T("Tipo não identificado","Type unknown");}});}
     }
     void RecommendationsPage(){
         Heading(T("Recomendações para este computador","Recommendations for this computer"),T("Escolha como usa o PC; o OuO apresenta sugestões para você revisar.","Choose how you use the PC; OuO shows suggestions for your review."));
