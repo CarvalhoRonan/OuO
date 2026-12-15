@@ -48,7 +48,6 @@ public sealed class ResultTextBlock:TextBlock {
 }
 public partial class MainWindow {
     void ApplyQualificationTheme(){Application.Current.Resources["OuO.TestPhaseInk"]=dark?Color("#F4C873"):Color("#7B4D00");}
-    void AddTestPhaseNotice(Panel parent,string title){var feature=ReleaseQualification.ForTitle(title);if(feature==null)return;var text=new TextBlock{Text=T("Recurso em fase de testes","Feature in testing")+"\n"+feature.Reason,TextWrapping=TextWrapping.Wrap,FontSize=12,Margin=new Thickness(10,8,10,8)};text.SetResourceReference(TextBlock.ForegroundProperty,"OuO.TestPhaseInk");var border=new Border{Tag="OuO.TestPhase:"+feature.Id,Child=text,CornerRadius=new CornerRadius(6),BorderThickness=new Thickness(1),Margin=new Thickness(0,0,0,10)};border.SetResourceReference(Border.BorderBrushProperty,"OuO.TestPhaseInk");System.Windows.Automation.AutomationProperties.SetName(border,T("Recurso em fase de testes: ","Feature in testing: ")+feature.Name);parent.Children.Add(border);}
+    void MarkTestPhaseTitle(TextBlock heading,string title){var feature=ReleaseQualification.ForTitle(title);if(feature==null)return;var mark=new System.Windows.Documents.Run(" *"){Tag="OuO.TestPhase:"+feature.Id};mark.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty,"OuO.TestPhaseInk");string tip=T("Recurso funcional em fase de testes. ","Functional feature in testing. ")+feature.Reason;System.Windows.Controls.ToolTipService.SetToolTip(mark,tip);heading.Inlines.Add(mark);System.Windows.Automation.AutomationProperties.SetName(heading,title+" * "+tip);}
 }
 }
-
