@@ -161,6 +161,9 @@ public sealed partial class MemoryRegistryStore:IRegistryStore {
 public sealed partial class Journal {
     public readonly string Folder;
     readonly IRegistryStore store;
+    static readonly object changeFileOrder=new object();
+    static long lastChangeTicks;
+    string NextChangeFile(){lock(changeFileOrder){long ticks=DateTime.UtcNow.Ticks;if(ticks<=lastChangeTicks)ticks=lastChangeTicks+1;lastChangeTicks=ticks;return Path.Combine(Folder,new DateTime(ticks,DateTimeKind.Utc).ToString("yyyyMMddHHmmssfffffff")+"-"+Guid.NewGuid().ToString("N")+".xml");}}
     public Journal(string folder):this(folder,new WindowsRegistryStore()){}
     public Journal(string folder,IRegistryStore registry) {Folder=folder;store=registry;Directory.CreateDirectory(folder);}
     public void Log(string title,string result) {lock(this){
@@ -175,7 +178,7 @@ public sealed partial class Journal {
         object previous=snapshot.Value;RegistryValueKind oldKind=snapshot.Kind;bool existed=snapshot.Exists;
         XElement record=new XElement("change",new XAttribute("title",title),new XAttribute("hive",hive),new XAttribute("path",path),new XAttribute("name",name),new XAttribute("existed",existed),new XAttribute("kind",oldKind),new XAttribute("state","prepared"),new XElement("previous",previous==null?"":Convert.ToString(previous,CultureInfo.InvariantCulture)));
         if(existed)record.Add(RegistryValueCodec.Encode(previous,oldKind));TagChange(record);record.Add(new XElement("after",new XAttribute("exists",true),new XAttribute("kind",kind),RegistryValueCodec.Encode(value,kind)));
-        string file=Path.Combine(Folder,DateTime.UtcNow.ToString("yyyyMMddHHmmssfffffff")+"-"+Guid.NewGuid().ToString("N")+".xml");AtomicFiles.SaveXml(record,file);
+        string file=NextChangeFile();AtomicFiles.SaveXml(record,file);
         store.Set(hive,path,name,value,kind);
         if(!RegistryValueCodec.Equal(store.Read(hive,path,name).Value,value)) throw new IOException("Registry verification failed");
         record.SetAttributeValue("state","applied");AtomicFiles.SaveXml(record,file);Log(title,"OK / backup: "+Path.GetFileName(file));
@@ -668,4 +671,3 @@ public static class Tests {
     }catch(Exception e){File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"test-results.txt"),"FAIL after "+count+": "+e);return 1;}}
 }
 }
-
