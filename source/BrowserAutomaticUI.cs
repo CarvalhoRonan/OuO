@@ -17,7 +17,7 @@ public partial class MainWindow {
     }
     void BrowserSettingsCard(){
         var card=Card(T("Conta e inicialização dos navegadores","Browser accounts and startup"),T("Selecione um navegador instalado. Cada alteração é registrada no histórico para restauração.","Select an installed browser. Each change is recorded for restoration."));
-        var browserList=new ComboBox{Margin=new Thickness(0,0,0,8)};card.Children.Add(browserList);
+        var browserList=new ComboBox{Margin=new Thickness(0,0,0,8),DisplayMemberPath="DisplayName"};card.Children.Add(browserList);
         var status=Text("",12,Muted);card.Children.Add(status);
         var signIn=new ComboBox{Margin=new Thickness(0,0,0,8)};
         var startup=new ComboBox{Margin=new Thickness(0,0,0,8)};
