@@ -57,12 +57,17 @@ public partial class MainWindow {
     }
     public void ShowNotice(string message,string title=null){
         lastNoticeText=message;if(preview)return;
-        var dialog=new Window{Owner=this,Title=title??"OuO",Width=Math.Min(570,SystemParameters.WorkArea.Width-30),MaxHeight=Math.Max(250,SystemParameters.WorkArea.Height-60),SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,WindowStyle=WindowStyle.None,Background=Surface,Foreground=Ink,ShowInTaskbar=false};
-        var content=new StackPanel{Margin=new Thickness(22)};
-        content.Children.Add(Text(title??T("Informação","Information"),20,Accent));
-        content.Children.Add(new ScrollViewer{MaxHeight=Math.Max(120,SystemParameters.WorkArea.Height-220),Content=Text(message,14,OutcomeBrush(message)),VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        var dialog=new Window{Owner=this,Title=title??"OuO",Width=Math.Min(430,SystemParameters.WorkArea.Width-30),MaxHeight=Math.Max(250,SystemParameters.WorkArea.Height-60),SizeToContent=SizeToContent.Height,WindowStartupLocation=WindowStartupLocation.CenterOwner,ResizeMode=ResizeMode.NoResize,WindowStyle=WindowStyle.None,Background=Surface,Foreground=Ink,ShowInTaskbar=false};
+        var content=new StackPanel{Margin=new Thickness(18)};
+        bool failure=ResultTone.IsFailure(message);int okCount=Regex.Matches(message??"",@"(?m)^OK\s*[•·]").Count;int errorCount=Regex.Matches(message??"",@"(?m)^(?:ERROR|ERRO)\s*[•·]").Count;
+        string summary=(okCount+errorCount)>1?T("Concluídos: ","Completed: ")+okCount+T(" • Não concluídos: "," • Failed: ")+errorCount:Regex.Split((message??"").Trim(),@"\r?\n")[0];
+        if(summary.Length>220)summary=summary.Substring(0,217)+"…";
+        content.Children.Add(Text(title??(failure?T("Atenção","Attention"):T("Informação","Information")),17,Accent));
+        content.Children.Add(Text(summary,13,failure?OutcomeBrush(message):Ink));
+        var details=new Expander{Header=T("Ver detalhes técnicos","View technical details"),Foreground=Ink,IsExpanded=false,Margin=new Thickness(0,9,0,2)};
+        details.Content=new ScrollViewer{MaxHeight=Math.Min(260,SystemParameters.WorkArea.Height/3),Content=Text(message,12,Ink),VerticalScrollBarVisibility=ScrollBarVisibility.Auto};content.Children.Add(details);
         Row(content,Button(T("Copiar detalhes","Copy details"),()=>{try{Clipboard.SetText(message);}catch{}}),Button(T("Fechar","Close"),()=>dialog.Close()));
-        if(ResultTone.IsFailure(message))Row(content,Button(T("Relatar problema","Report a problem"),()=>ReportProblem(title??"OuO",message)));dialog.Content=new Border{BorderBrush=Accent,BorderThickness=new Thickness(1),Child=content};dialog.ShowDialog();
+        if(failure)Row(content,Button(T("Relatar problema","Report a problem"),()=>ReportProblem(title??"OuO",message)));dialog.Content=new Border{BorderBrush=Accent,BorderThickness=new Thickness(1),Child=content};dialog.ShowDialog();
     }
     string lastNoticeText;
     void CheckBoot(TextBox target){
