@@ -10,6 +10,8 @@ namespace Aurora {
 public sealed class BrowserInfo {
     public string Id,Name,Exe,PolicyPath,InstallPath,Family,Scope;
     public bool Installed;
+    public string DisplayName { get { return Name; } }
+    public override string ToString() { return Name??Id??""; }
 }
 public static class BrowserExtensions {
     public const string ChromeUpdate="https://clients2.google.com/service/update2/crx";
