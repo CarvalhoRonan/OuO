@@ -19,7 +19,7 @@ public partial class MainWindow {
         heading.MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed)try{dialog.DragMove();}catch{}};
         if(!goodbye){
             root.Children.Add(Text(T("O OuO permite alterar configurações importantes do Windows. Leia a descrição de cada função e aplique apenas os ajustes que você compreende. Em caso de dúvida, mantenha a configuração atual e procure orientação.","OuO can change important Windows settings. Read each feature's description and apply only changes you understand. If you are unsure, keep the current setting and seek guidance."),15,Ink));
-            root.Children.Add(Text(T("As funções com o aviso ‘Recurso em fase de testes’ ainda precisam de validação em mais cenários. A compatibilidade com outras versões do Windows, hardware e telas está descrita em Sobre e no relatório de validação.","Features marked ‘Feature in testing’ still need validation in more scenarios. Compatibility with other Windows releases, hardware and displays is described in About and the validation report."),13,Muted));
+            root.Children.Add(Text(T("Funções marcadas com * estão em fase de testes. Passe o mouse no * para conhecer os limites da validação. Outras versões do Windows e conjuntos de hardware ainda precisam de homologação.","Features marked with * are in testing. Hover over * to learn the validation limits. Other Windows releases and hardware still need qualification."),13,Muted));
             var leave=Button(T("Sair","Exit"),()=>dialog.DialogResult=false);leave.IsCancel=true;
             var proceed=Button(T("Entendi, continuar","I understand, continue"),()=>dialog.DialogResult=true);proceed.IsDefault=true;Row(root,leave,proceed);
         }else{
@@ -50,4 +50,3 @@ public partial class MainWindow {
     }
 }
 }
-
