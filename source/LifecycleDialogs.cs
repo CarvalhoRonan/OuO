@@ -12,7 +12,8 @@ public partial class MainWindow {
     public void exitForSessionEnd(){exitFinalized=true;StopAutoMemory();}
     Window LifecycleDialog(bool goodbye,bool autoClose=true){
         double availableWidth=Math.Max(300,SystemParameters.WorkArea.Width-40),availableHeight=Math.Max(260,SystemParameters.WorkArea.Height-70);
-        bool visibleOwner=IsVisible&&WindowState!=WindowState.Minimized;var dialog=new Window{Owner=visibleOwner?this:null,Icon=Icon,Title=goodbye?T("Obrigado por usar o OuO","Thank you for using OuO"):T("Antes de começar","Before you start"),Width=Math.Min(goodbye?920:620,availableWidth),MaxHeight=availableHeight,SizeToContent=SizeToContent.Height,WindowStartupLocation=visibleOwner?WindowStartupLocation.CenterOwner:WindowStartupLocation.CenterScreen,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,Background=Surface,Foreground=Ink,ShowInTaskbar=!visibleOwner};
+        bool visibleOwner=IsVisible&&WindowState!=WindowState.Minimized;var dialog=new Window{Owner=visibleOwner?this:null,Icon=Icon,Title=goodbye?T("Obrigado por usar o OuO","Thank you for using OuO"):T("Antes de começar","Before you start"),Width=Math.Min(goodbye?920:620,availableWidth),MaxHeight=availableHeight,SizeToContent=SizeToContent.Height,WindowStartupLocation=visibleOwner?WindowStartupLocation.CenterOwner:WindowStartupLocation.CenterScreen,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,Background=Surface,Foreground=Ink,ShowInTaskbar=!visibleOwner,Topmost=!goodbye};
+        if(!goodbye)dialog.ContentRendered+=(s,e)=>{dialog.Activate();dialog.Focus();};
         var root=new StackPanel{Margin=new Thickness(22)};
         var heading=Text(goodbye?T("Obrigado por usar o OuO!","Thank you for using OuO!"):T("Antes de começar","Before you start"),25,Accent);root.Children.Add(heading);
         heading.MouseLeftButtonDown+=(s,e)=>{if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed)try{dialog.DragMove();}catch{}};
@@ -49,3 +50,4 @@ public partial class MainWindow {
     }
 }
 }
+
