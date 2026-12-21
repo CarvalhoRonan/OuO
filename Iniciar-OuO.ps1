@@ -20,7 +20,8 @@ try {
         throw 'OuO.exe não encontrado no pacote.'
     }
 
-    Start-Process -FilePath $executable -WorkingDirectory (Split-Path -Parent $executable) -Wait
+    # O Windows mostra o UAC; cancelar a solicitação impede a execução.
+    Start-Process -FilePath $executable -WorkingDirectory (Split-Path -Parent $executable) -Verb RunAs -Wait
 }
 finally {
     if (Test-Path -LiteralPath $tempRoot) {
