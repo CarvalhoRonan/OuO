@@ -16,17 +16,12 @@ try {
         $backupFolder = Join-Path $backupRoot ((Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [Guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $backupFolder | Out-Null
         $regTool = Join-Path $env:SystemRoot 'System32\reg.exe'
-        foreach ($hive in @('SYSTEM','SOFTWARE','SAM','SECURITY','DEFAULT')) {
+        # Daily settings backup must not copy local account credentials or LSA secrets.
+        foreach ($hive in @('SYSTEM','SOFTWARE','DEFAULT')) {
             $registryKey = if ($hive -eq 'DEFAULT') { 'HKU\.DEFAULT' } else { 'HKLM\' + $hive }
             $hiveFile = Join-Path $backupFolder ($hive + '.hiv')
             & $regTool save $registryKey $hiveFile /y 2>&1 | Out-File -LiteralPath (Join-Path $backupFolder 'result.txt') -Append
             if ($LASTEXITCODE -ne 0) { throw ('Failed to save ' + $registryKey) }
-        }
-        if (Test-Path -LiteralPath ('Registry::HKEY_USERS\' + $UserSid)) {
-            & $regTool save ('HKU\' + $UserSid) (Join-Path $backupFolder 'USER.hiv') /y 2>&1 | Out-File -LiteralPath (Join-Path $backupFolder 'result.txt') -Append
-            if ($LASTEXITCODE -ne 0) { throw 'Failed to save user hive' }
-        } else {
-            ('User hive ' + $UserSid + ' was not loaded. Machine hives were saved; user backup is partial.') | Out-File -LiteralPath (Join-Path $backupFolder 'USER-NOT-LOADED.txt')
         }
         Get-ChildItem -LiteralPath $backupRoot | Where-Object { $_.PSIsContainer -and $_.Name -match '^\d{8}-\d{6}-[a-f0-9]{32}$' -and $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | ForEach-Object {
             $candidate = [IO.Path]::GetFullPath($_.FullName)
