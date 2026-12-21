@@ -217,7 +217,7 @@ namespace Aurora {
             }
             string actualType, actualScope, token;
             if (!entries.TryGetValue("type", out actualType) || actualType != type ||
-                !entries.TryGetValue(scopeKey, out actualScope) || actualScope != scope ||
+                !entries.TryGetValue(scopeKey, out actualScope) || (actualScope != scope && actualScope != EditScope(provider)) ||
                 !entries.TryGetValue("token", out token)) return false;
             if (provider == CloudProvider.OneDrive && (!entries.ContainsKey("drive_id") || entries["drive_id"].Length == 0 ||
                 entries.ContainsKey("disable_site_permission"))) return false;
@@ -276,8 +276,9 @@ namespace Aurora {
             catch (System.ComponentModel.Win32Exception) {}
         }
 
-        public static void Connect(CloudProvider provider, string googleJson, CancellationToken token, Action<string> progress) {
+        public static void Connect(CloudProvider provider, string googleJson, CancellationToken token, Action<string> progress, bool edit = false) {
             string seed = Seed(provider, googleJson);
+            if (edit) seed = EditSeed(provider, seed);
             try {
                 WithWorkspace(workspace => {
                     Engine engine = CurrentEngine();
@@ -287,7 +288,7 @@ namespace Aurora {
                     progress(L.T("Aguardando autorização no navegador…", "Waiting for browser authorization…"));
                     using (VerifiedExecutable(engine)) {
                         if (provider == CloudProvider.OneDrive) {
-                            ConnectOneDrive(engine, clearConfig, token, progress);
+                            ConnectOneDrive(engine, clearConfig, token, progress, edit);
                         } else {
                             ConnectGoogle(engine, clearConfig, seed, token);
                         }
@@ -384,10 +385,11 @@ namespace Aurora {
                 string options = provider == CloudProvider.GoogleDrive ?
                     " --drive-size-as-quota --drive-auth-owner-only --drive-skip-shortcuts --drive-show-all-gdocs" :
                     " --onedrive-delta --onedrive-expose-onenote-files";
-                var result = ReadCommand(engine, config, "lsf " + Remote(provider) + ": --recursive --files-only --csv --separator , --format psim" + options, 20, token,
+                var result = ReadCommand(engine, config, "lsf " + Remote(provider) + ": --recursive --dir-slash --csv --separator , --format psim" + options, 20, token,
                     reader => CloudStorageReport.ParseListing(reader, token, CloudStorageReport.ItemLimit,
                         count => progress(count.ToString("N0") + L.T(" arquivos consultados…", " files checked…"))), report => report.LimitReached);
                 result.Item2.Quota = quota;
+                result.Item2.CanEdit = EditEnabled(config, provider);
                 result.Item2.ListingFailed = result.Item1 != 0;
                 return result.Item2;
             });

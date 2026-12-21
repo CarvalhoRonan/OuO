@@ -54,6 +54,18 @@ namespace Aurora {
     }
 
     internal sealed class CloudStorageReport {
+        public bool CanEdit;
+        readonly Dictionary<string,string> folderIds = new Dictionary<string,string>(StringComparer.Ordinal);
+        public string FolderId(string path) {
+            string id;
+            return path == "" ? "root" : folderIds.TryGetValue(path,out id) ? id : null;
+        }
+        void AddFolder(string path, string id) {
+            if (String.IsNullOrEmpty(path)) return;
+            string previous;
+            folderIds[path] = folderIds.TryGetValue(path,out previous) && previous != id ? null : id;
+            if (!folders.ContainsKey(path)) folders.Add(path,new CloudStorageFolder { Path=path });
+        }
         internal const int ItemLimit = 200000;
         readonly Dictionary<string, CloudStorageFolder> folders = new Dictionary<string, CloudStorageFolder>(StringComparer.Ordinal);
         readonly List<CloudStorageFile> files = new List<CloudStorageFile>();
@@ -124,7 +136,7 @@ namespace Aurora {
             string prefix = scope.Length == 0 ? "" : scope + "/";
             var visible = filter.Length == 0 ? folders.Values.Where(x => Parent(x.Path) == scope) :
                 folders.Values.Where(x => x.Path.StartsWith(prefix, StringComparison.Ordinal) && Matches(x.Path, filter));
-            return visible.Select(x => x.SelectKind(kind)).Where(x => x.Files > 0).OrderByDescending(x => x.KnownBytes).ThenBy(x => x.Path, StringComparer.Ordinal);
+            return visible.Select(x => x.SelectKind(kind)).Where(x => kind == CloudFileKind.All || x.Files > 0).OrderByDescending(x => x.KnownBytes).ThenBy(x => x.Path, StringComparer.Ordinal);
         }
 
         public CloudMediaTotal MediaTotal(CloudFileKind kind) {
@@ -162,6 +174,10 @@ namespace Aurora {
                         continue;
                     }
                     if (row[2].Length != 0 && !ids.Add(row[2])) continue;
+                    if (row[0].EndsWith("/",StringComparison.Ordinal)) {
+                        report.AddFolder(row[0].TrimEnd('/'),row[2]);
+                        continue;
+                    }
                     string mime = row.Length == 4 && row[3].Length <= 255 && !row[3].Any(Char.IsControl) ? row[3] : null;
                     report.Add(new CloudStorageFile { Path = row[0], Bytes = size, Id = row[2], MimeType = mime });
                     if (progress != null && report.Count % 1000 == 0) progress(report.Count);
@@ -194,7 +210,7 @@ namespace Aurora {
                         try {
                             var item = CloudFiles.Read(itemPath);
                             if (item.Reparse && !item.Cloud) { report.Skipped++; continue; }
-                            if (item.Directory) { pending.Push(itemPath); continue; }
+                            if (item.Directory) { report.AddFolder(itemPath.Substring(prefixLength).Replace('\\','/'),null); pending.Push(itemPath); continue; }
                             var availability = item.OnlineOnly ? CloudAvailability.Online :
                                 oneDrive || item.Cloud ? CloudAvailability.Local : CloudAvailability.Unreported;
                             report.Add(new CloudStorageFile {

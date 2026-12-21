@@ -79,15 +79,18 @@ public partial class MainWindow {
             }));
         };
 
-        var connect = Button(T("Conectar conta", "Connect account"), () => {
+        Action<bool> signIn = edit => {
             CloudProvider service = selection();
+            if (edit && !Confirm(T("Permitir que o OuO altere arquivos no ","Allow OuO to edit files in ")+
+                (service==CloudProvider.GoogleDrive?"Google Drive":"OneDrive")+
+                T("?\nVocê autorizará leitura, cópia, alteração e exclusão de arquivos da conta no navegador. Use a mesma conta. Para voltar à leitura, reconecte pelo botão normal.","?\nAuthorize reading, copying, changing and deleting account files in your browser. Use the same account. Reconnect normally to return to read mode."))) return;
             bool chooseFile = service == CloudProvider.GoogleDrive && !CloudConnection.HasPublishedGoogleClient;
             string credentials = chooseFile ? PickFile(T("Arquivo de conexão do Google (*.json)|*.json", "Google connection file (*.json)|*.json")) : null;
             if (chooseFile && credentials == null) return;
             int index = slot();
             bool connected = false;
             run(T("Conectar armazenamento em nuvem", "Connect cloud storage"), token => {
-                CloudConnection.Connect(service, credentials, token, stage);
+                CloudConnection.Connect(service, credentials, token, stage, edit);
                 connected = true;
                 return T("OK • Conta conectada. Iniciando análise…", "OK • Account connected. Starting analysis…");
             }, result => {
@@ -98,7 +101,9 @@ public partial class MainWindow {
                     Dispatcher.BeginInvoke(new Action(() => analyzeAction()));
                 }
             });
-        });
+        };
+        var connect = Button(T("Conectar conta","Connect account"),()=>signIn(false));
+        var editAccess = Button(T("Autorizar edição","Allow editing"),()=>signIn(true));
         var googleHelp = new StackPanel { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 8, 0, 8) };
         googleHelp.Children.Add(Text(T("Primeiro acesso ao Google Drive", "First Google Drive connection"), 15, Ink));
         googleHelp.Children.Add(Text(T(
@@ -139,8 +144,11 @@ public partial class MainWindow {
                 refresh();
             }
         });
+        string resumeLocation=null;
         analyzeAction = () => {
             int index = slot();
+            string resume=resumeLocation;
+            resumeLocation=null;
             bool scanLocal = local;
             CloudProvider service = selection();
             string path = locations[provider.SelectedIndex];
@@ -157,7 +165,7 @@ public partial class MainWindow {
                 if (!scanLocal && service == CloudProvider.GoogleDrive && (report.Quota.ServiceRowsInvalid || report.Quota.ServicesInconsistent))
                     return T("AVISO • Arquivos analisados. Confira as observações da divisão por serviço.", "WARNING • Files analyzed. Check the service breakdown notes.");
                 return T("OK • Análise concluída.", "OK • Analysis complete.");
-            }, result => { if (report != null) { reports[index] = report; scope = ""; filePage = 0; if (service == CloudProvider.OneDrive) fileHistory = null; } });
+            }, result => { if (report != null) { reports[index] = report; scope = resume ?? ""; filePage = 0; if (service == CloudProvider.OneDrive) fileHistory = null; } });
         };
         var analyze = Button(T("Analisar espaço", "Analyze storage"), () => analyzeAction());
         var cancel = Button(T("Cancelar", "Cancel"), () => { if (operation != null) operation.Cancel(); });
@@ -184,7 +192,7 @@ public partial class MainWindow {
                 reports[index].Quota = updated;
             });
         });
-        Row(control, connect, guide, disconnect, browse, analyze, cancel);
+        Row(control, connect, editAccess, guide, disconnect, browse, analyze, cancel);
         Row(control, quotaLink, accountLink);
         control.Children.Add(googleHelp);
         control.Children.Add(progress);
@@ -229,6 +237,10 @@ public partial class MainWindow {
         results.Children.Add(columns);
         var folders = CloudRankList(columns, T("Pastas", "Folders"));
         var files = CloudRankList(columns, T("Arquivos", "Files"));
+        var hint=Text(T("Clique com o botão direito para gerenciar um item. Cole na pasta desejada ou no espaço livre da lista.","Right-click to manage an item. Paste on a folder or in the empty list area."),13,Muted);
+        results.Children.Add(hint);
+        CloudMenus(folders,files,selectedReport,selection,()=>scope,()=>operation!=null,
+            ()=>signIn(true),run,stage,()=>{resumeLocation=scope;reports[slot()]=null;fileHistory=null;analyzeAction();},hint);
         Action openFolder = () => {
             var item = folders.SelectedItem as ListBoxItem;
             if (item == null) return;
@@ -343,6 +355,13 @@ public partial class MainWindow {
                 context.Text += T(" Na primeira conexão, o OuO baixa o rclone oficial.", " On first connection, OuO downloads the official rclone tool.");
 
             var report = selectedReport();
+            editAccess.Visibility=CloudVisible(!local && (report==null || !report.CanEdit));
+            editAccess.IsEnabled=idle && CloudConnection.OnlineSupported;
+            if(!local && report!=null && report.CanEdit) {
+                context.Text=T("Edição autorizada. Excluir envia o item à lixeira da conta.","Editing enabled. Deleting moves items to the account trash.");
+                connect.Content=T("Reconectar só para leitura","Reconnect read-only");
+            }
+            folders.IsEnabled=files.IsEnabled=idle;
             summary.Visibility = CloudVisible(report != null);
             serviceCard.Visibility = CloudVisible(!local && report != null);
             results.Visibility = CloudVisible(report != null && !report.QuotaOnly && (report.Count > 0 || !report.ListingFailed));
@@ -364,7 +383,7 @@ public partial class MainWindow {
             string query = search.Text.Trim();
             var kind = fileKind.SelectedIndex > 0 ? (CloudFileKind)fileKind.SelectedIndex : CloudFileKind.All;
             foreach (var item in report.LargestFolders(scope, query, kind).Take(CloudRankLimit)) {
-                string amount = item.UnknownSizes == item.Files ? T("Tamanho indisponível", "Size unavailable") :
+                string amount = item.Files==0 ? T("Sem arquivos listados","No listed files") : item.UnknownSizes == item.Files ? T("Tamanho indisponível", "Size unavailable") :
                     CloudSize(item.KnownBytes) + (item.UnknownSizes > 0 ? "+" : "");
                 folders.Items.Add(CloudRankRow(item.Path, amount, item));
             }

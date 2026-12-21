@@ -38,6 +38,7 @@ namespace Aurora {
                 "cloud quota distinguishes provider-reported zero, missing quota, and separate trash and other services");
             CheckGoogleServices(check);
             CloudMediaChecks.Run(check);
+            FileManagerChecks.Run(check,folder);
             var capped = CloudStorageReport.ParseListing(new StringReader("a.txt,1,1\nmismatch\nb.txt,2,2\nc.txt,3,3\n"), CancellationToken.None, 3);
             check(capped.Partial && capped.LimitReached && capped.Skipped == 1 && capped.Count == 2,
                 "incomplete cloud inventory is marked partial at the record cap and invalid rows are skipped");
@@ -166,6 +167,8 @@ namespace Aurora {
             var files = lists.Single(x => AutomationProperties.GetName(x) == T("Arquivos", "Files"));
             if (folders.Items.Count != 3 || files.Items.Count != 5)
                 throw new InvalidOperationException("Cloud storage preview did not show ranked folders and files.");
+            if(files.ContextMenu==null || folders.ContextMenu==null || files.ContextMenu.Items.OfType<MenuItem>().Count()<6)
+                throw new InvalidOperationException("Cloud context menu missing.");
             var services = AppearanceTree(body).OfType<Border>().Where(x => Convert.ToString(x.Tag).StartsWith("OuO.CloudService:")).ToArray();
             if (services.Length != 4 || !services.Any(x => Convert.ToString(x.Tag) == "OuO.CloudService:GMAIL") ||
                 !services.Any(x => Convert.ToString(x.Tag) == "OuO.CloudService:PHOTOS") ||

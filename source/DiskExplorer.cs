@@ -80,6 +80,10 @@ public partial class MainWindow {
         var backItem=addMenu(T("Voltar","Back"),()=>{if(goBack!=null)goBack();});var forwardItem=addMenu(T("Avançar","Forward"),()=>{if(goForward!=null)goForward();});var upItem=addMenu(T("Pasta superior","Parent folder"),()=>{if(goUp!=null)goUp();});menu.Items.Add(new Separator());
         menu.Opened+=(s,e)=>{backItem.IsEnabled=history.CanBack;forwardItem.IsEnabled=history.CanForward;upItem.IsEnabled=DiskNavigationHistory.Parent(current)!=null;foreach(var item in fileActions)item.IsEnabled=selected!=null;};
         list.PreviewMouseRightButtonDown+=(s,e)=>{var target=e.OriginalSource as DependencyObject;if(target==null||ItemsControl.ContainerFromElement(list,target)==null)list.SelectedIndex=-1;};
+        DiskEditMenu(menu,()=>selected==null?null:selected.Path,()=>current,()=>cancel!=null,path=>{
+            visited.Clear(); marked.Clear(); folderTree.Reset(Path.GetPathRoot(current)); scan(current,false);
+        });
+        blocks.PreviewMouseRightButtonDown+=(s,e)=>{selected=null;};
         fileActions.Add(addMenu(T("Marcar para exclusão","Mark for deletion"),()=>{if(selected==null)return;if(!marked.Add(selected.Path))marked.Remove(selected.Path);refreshView();}));
         fileActions.Add(addMenu(T("Abrir pasta","Open folder"),()=>{if(selected==null)return;try{Process.Start(new ProcessStartInfo("explorer.exe","/select,"+Args.Q(selected.Path)){UseShellExecute=true});}catch(Exception ex){ShowToast("ERROR • "+ex.Message);}}));
         fileActions.Add(addMenu(T("Enviar à Lixeira","Move to Recycle Bin"),()=>{if(deleteSelected!=null)deleteSelected(false);}));

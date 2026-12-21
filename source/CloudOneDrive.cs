@@ -45,8 +45,9 @@ namespace Aurora {
             File.WriteAllText(clearConfig, seed + "token = " + json + "\n", Utf8);
         }
 
-        static void ConnectOneDrive(Engine engine, string clearConfig, CancellationToken token, Action<string> progress) {
-            var authorization = ReadCommand(engine, clearConfig, OneDriveAuthorizeArguments, 10, token, ReadQuotaText);
+        static void ConnectOneDrive(Engine engine, string clearConfig, CancellationToken token, Action<string> progress, bool edit) {
+            string args = edit ? AuthorizeArguments("onedrive", new Dictionary<string,string> { { "access_scopes", EditScope(CloudProvider.OneDrive) } }) : OneDriveAuthorizeArguments;
+            var authorization = ReadCommand(engine, clearConfig, args, 10, token, ReadQuotaText);
             if (authorization.Item1 != 0)
                 throw new IOException(L.T("A autorização do OneDrive não foi concluída. Tente conectar novamente.",
                     "OneDrive authorization did not complete. Try connecting again."));
@@ -54,7 +55,7 @@ namespace Aurora {
             string config = CompleteOneDriveAuthorization(authorization.Item2,
                 (path, accessToken) => ReadOneDrive(path, accessToken, token));
             token.ThrowIfCancellationRequested();
-            File.WriteAllText(clearConfig, config, Utf8);
+            File.WriteAllText(clearConfig, edit ? EditSeed(CloudProvider.OneDrive, config) : config, Utf8);
         }
 
         static IDictionary<string, object> AuthorizationCredentials(string output) {
